@@ -1,0 +1,49 @@
+# Holt alle ~15 Minuten die RSS-Feeds, baut die App und veröffentlicht sie auf GitHub Pages.
+# Die Feed-Daten werden nicht ins Repository committet – sie entstehen bei jedem Lauf neu.
+name: Feeds aktualisieren & veröffentlichen
+
+on:
+  schedule:
+    - cron: '*/15 * * * *' # GitHub startet geplante Läufe oft mit einigen Minuten Verzögerung
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: RSS-Feeds abrufen
+        run: node scripts/fetch-feeds.mjs --out public/feeds.json
+      - name: App bauen
+        run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

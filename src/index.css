@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+/*
+ * Keine Web-Fonts von Drittanbietern (DSGVO: keine IP-Weitergabe an Font-CDNs).
+ * Es werden ausschließlich System-Schriften verwendet.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
+}
+
+/* Semantische Farben, die per .dark-Klasse umgeschaltet werden. */
+@theme inline {
+  --color-canvas: var(--app-canvas);
+  --color-paper: var(--app-paper);
+  --color-surface: var(--app-surface);
+  --color-ink: var(--app-ink);
+  --color-ink-soft: var(--app-ink-soft);
+  --color-muted: var(--app-muted);
+  --color-line: var(--app-line);
+  --color-accent: var(--app-accent);
+  --color-accent-soft: var(--app-accent-soft);
+}
+
+:root {
+  --app-canvas: #e6e2d9;
+  --app-paper: #f4f1ea;
+  --app-surface: #fbfaf6;
+  --app-ink: #1c2333;
+  --app-ink-soft: #3a4254;
+  --app-muted: #6b7180;
+  --app-line: #dcd7cb;
+  --app-accent: #2f4a6d;
+  --app-accent-soft: #e3e8ef;
+  color-scheme: light;
+}
+
+.dark {
+  --app-canvas: #0b0e14;
+  --app-paper: #141821;
+  --app-surface: #1b202b;
+  --app-ink: #e8e6e1;
+  --app-ink-soft: #c5c3bd;
+  --app-muted: #8d929c;
+  --app-line: #2a303c;
+  --app-accent: #9fb6d6;
+  --app-accent-soft: #232b39;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--app-canvas);
+  color: var(--app-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.snap-carousel {
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+}
+.snap-carousel > * {
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-sheet-in {
+  animation: sheet-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.animate-fade-in {
+  animation: fade-in 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet-in,
+  .animate-fade-in {
+    animation: none;
+  }
+}
