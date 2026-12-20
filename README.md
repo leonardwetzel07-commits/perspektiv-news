@@ -28,7 +28,7 @@ Der Workflow `.github/workflows/update-and-deploy.yml` läuft alle 15 Minuten (G
 1. `scripts/fetch-feeds.mjs` ruft die offiziellen RSS-/Atom-Feeds aller Quellen ab (`feed` in `src/data/sources.js`).
 2. Übernommen werden nur Schlagzeile, Datum, Link und ein Teaser von höchstens einem Satz bzw. 160 Zeichen. Volltexte, Bilder und Autoren werden verworfen. Berücksichtigt werden nur Meldungen der letzten 48 Stunden, höchstens 20 pro Quelle.
 3. Ein regelbasiertes Clustering (`scripts/lib/normalize.mjs`) gruppiert Meldungen, die mindestens zwei Schlagwörter teilen, etwa Länder, Personen oder Themen (DE/EN/FR). Dafür müssen die Quellen aus mindestens zwei Weltregionen kommen. Es gibt keine KI und keine Zusammenfassungen.
-4. Das Ergebnis landet als `feeds.json` neben der App, und die Seite wird auf Cloudflare Pages veröffentlicht. Den Zugang schützt Cloudflare Access: Nur freigegebene E-Mail-Adressen kommen per Einmal-Code hinein.
+4. Das Ergebnis landet als `feeds.json` neben der App, und die Seite wird auf Cloudflare Pages veröffentlicht. Den Zugang schützt ein Passwort (`functions/_middleware.js`, HTTP-Basic-Auth). Ohne gesetztes Passwort bleibt die Seite komplett gesperrt.
 
 **Nur Schlagzeilen:** Teaser werden zwar intern für Themen und Clustering gelesen, aber standardmäßig nicht veröffentlicht (Leistungsschutzrecht). Mit der Umgebungsvariable `INCLUDE_TEASER=true` lassen sie sich wieder einschalten (ein Satz, max. 160 Zeichen).
 
@@ -40,12 +40,11 @@ Die App lädt `feeds.json` vom selben Server, prüft sie beim Öffnen und danach
 
 Lokal testen: `npm run fetch-feeds && npm run dev`
 
-Einrichtung (Reihenfolge beachten, damit die Seite nie ungeschützt online ist):
+Einrichtung:
 1. Kostenloses Cloudflare-Konto anlegen.
-2. *My Profile → API Tokens → Create Token*: eigenes Token mit **Account → Cloudflare Pages → Edit**. Account-ID aus der Dashboard-Übersicht kopieren.
-3. Im GitHub-Repo unter *Settings → Secrets and variables → Actions* die Secrets `CLOUDFLARE_API_TOKEN` und `CLOUDFLARE_ACCOUNT_ID` anlegen. Der nächste Lauf legt das Pages-Projekt an, veröffentlicht aber noch nichts.
-4. In Cloudflare unter *Workers & Pages* die Adresse des Projekts ablesen (meist `perspektiv-news.pages.dev`). Dann *Zero Trust → Access → Applications → Add → Self-hosted*: diese Domain eintragen, Policy „Allow“ mit den erlaubten E-Mail-Adressen (Login per One-time PIN).
-5. Im GitHub-Repo die Variable `CF_ACCESS_READY` = `true` anlegen. Ab jetzt wird veröffentlicht.
+2. *My Profile → API Tokens → Create Token*: eigenes Token nur mit **Account → Cloudflare Pages → Edit**.
+3. Im GitHub-Repo unter *Settings → Secrets and variables → Actions* das Secret `CLOUDFLARE_API_TOKEN` anlegen. (Die Account-ID steht im Workflow; sie ist kein Geheimnis. Optional als Secret `CLOUDFLARE_ACCOUNT_ID` überschreibbar.) Der nächste Lauf legt das Pages-Projekt an und lädt die Seite hoch, sie ist aber noch gesperrt.
+4. In Cloudflare unter *Workers & Pages → perspektiv-news → Einstellungen → Variablen und Secrets* ein Secret `SITE_PASSWORD` (Produktion) anlegen. Danach einen neuen Lauf starten, damit das Passwort greift. Anmeldung im Browser: beliebiger Benutzername, dieses Passwort.
 
 Hinweis: GitHub pausiert geplante Workflows in öffentlichen Repos nach 60 Tagen ohne Commit. Ein Klick auf „Enable workflow“ aktiviert sie wieder.
 

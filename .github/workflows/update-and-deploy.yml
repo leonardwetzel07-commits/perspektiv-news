@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      HAS_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+      HAS_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -61,22 +61,22 @@ jobs:
       - name: App bauen
         run: npm run build
 
-      # Sicherheitsnetz: Veröffentlicht wird erst, wenn der Zugangsschutz eingerichtet ist
-      # (Repository-Variable CF_ACCESS_READY = true) und die Cloudflare-Secrets existieren.
+      # Zugangsschutz: functions/_middleware.js sperrt jede Anfrage ohne Passwort.
+      # Solange in Cloudflare kein SITE_PASSWORD gesetzt ist, bleibt die Seite komplett zu.
       - name: Cloudflare-Pages-Projekt anlegen (falls noch nicht vorhanden)
         if: ${{ env.HAS_CF == 'true' }}
         run: npx --yes wrangler@4 pages project create "$CF_PROJECT" --production-branch main || true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID || 'a864483959c1418c3d1e4b16dba8bd23' }}
 
       - name: Auf Cloudflare Pages veröffentlichen
-        if: ${{ env.HAS_CF == 'true' && vars.CF_ACCESS_READY == 'true' }}
+        if: ${{ env.HAS_CF == 'true' }}
         run: npx --yes wrangler@4 pages deploy dist --project-name "$CF_PROJECT" --branch main --commit-dirty=true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID || 'a864483959c1418c3d1e4b16dba8bd23' }}
 
       - name: Hinweis, falls noch nicht veröffentlicht wird
-        if: ${{ vars.CF_ACCESS_READY != 'true' }}
-        run: echo "::notice::Nicht veröffentlicht – Cloudflare Access einrichten und dann die Repository-Variable CF_ACCESS_READY=true setzen."
+        if: ${{ env.HAS_CF != 'true' }}
+        run: echo "::notice::Nicht veröffentlicht – Secret CLOUDFLARE_API_TOKEN fehlt."
