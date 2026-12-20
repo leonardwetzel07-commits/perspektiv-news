@@ -26,7 +26,12 @@ export default function CompactArticle({ article, showRegion = true, trailing })
             {isRead && <CircleCheck className="h-3.5 w-3.5 text-accent" aria-label="Gelesen" />}
           </div>
           <h3 className="mt-1 font-serif text-[1.02rem] leading-snug text-ink">{article.headline}</h3>
-          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-soft">{article.teaser}</p>
+          {article.originalHeadline && (
+            <p className="mt-0.5 text-[11px] text-muted italic" lang={article.language}>
+              {article.translatedBy ? `Original: ${article.originalHeadline}` : article.originalHeadline}
+            </p>
+          )}
+          {article.teaser && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-soft">{article.teaser}</p>}
           <div className="mt-2 flex items-center gap-1">
             <time className="mr-auto font-mono text-[10px] text-muted" dateTime={article.publishedAt} title={formatAbsolute(article.publishedAt)}>
               {formatRelative(article.publishedAt)} · {!article.paywalled ? 'Frei' : article.demo ? 'Paywall' : 'Evtl. Paywall'}

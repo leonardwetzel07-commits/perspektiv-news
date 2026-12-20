@@ -8,7 +8,9 @@
     "build": "vite build",
     "build:standalone": "vite build --mode standalone",
     "preview": "vite preview",
-    "fetch-feeds": "node scripts/fetch-feeds.mjs"
+    "fetch-feeds": "node scripts/fetch-feeds.mjs",
+    "prebuild": "node scripts/third-party-licenses.mjs",
+    "prebuild:standalone": "node scripts/third-party-licenses.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.94.0",

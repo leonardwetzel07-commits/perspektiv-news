@@ -195,7 +195,7 @@ export function extractEntities(text) {
 
 /* ---------- Feed -> Artikel ---------- */
 
-export function parseFeed(xml, source, now = Date.now()) {
+export function parseFeed(xml, source, { now = Date.now(), includeTeaser = false, scope = 'world', state = null, maxItems = MAX_PER_SOURCE } = {}) {
   const doc = parser.parse(xml)
   const raw = doc?.rss?.channel?.item ?? doc?.['rdf:RDF']?.item ?? doc?.feed?.entry ?? []
   const items = Array.isArray(raw) ? raw : [raw]
@@ -211,21 +211,26 @@ export function parseFeed(xml, source, now = Date.now()) {
     if (seen.has(url)) continue
     seen.add(url)
     // Bewusst NICHT übernommen: content:encoded, Bilder (enclosure/media:*), Autoren.
+    // Der Teaser wird nur intern für Themen/Clustering genutzt und standardmäßig NICHT veröffentlicht
+    // (Leistungsschutzrecht: nur Schlagzeile + Link). Mit includeTeaser: true wird er mit ausgeliefert.
     const teaser = makeTeaser(it.description ?? it.summary, headline)
     out.push({
       id: `${source.id}-${hash(url)}`,
       sourceId: source.id,
       clusterId: null,
       headline,
-      teaser,
+      teaser: includeTeaser ? teaser : '',
+      _context: teaser,
       publishedAt: new Date(Math.min(time, now)).toISOString(),
       url,
       topic: classifyTopic(`${headline} ${teaser}`),
       language: source.languages[0],
       paywalled: source.paywall !== 'free',
+      scope,
+      ...(state ? { state } : {}),
     })
   }
-  return out.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, MAX_PER_SOURCE)
+  return out.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, maxItems)
 }
 
 /* ---------- Transparentes Clustering ---------- */
@@ -237,8 +242,8 @@ export function parseFeed(xml, source, now = Date.now()) {
  */
 export function clusterArticles(articles, sourcesById, { maxClusters = 8, windowHours = 36, now = Date.now() } = {}) {
   const recent = articles
-    .filter((a) => new Date(a.publishedAt).getTime() >= now - windowHours * HOUR)
-    .map((a) => ({ a, ents: extractEntities(`${a.headline} ${a.teaser}`) }))
+    .filter((a) => a.scope !== 'de' && new Date(a.publishedAt).getTime() >= now - windowHours * HOUR)
+    .map((a) => ({ a, ents: extractEntities(`${a.headline} ${a._context ?? a.teaser}`) }))
     .filter((x) => x.ents.size >= 2)
 
   const groups = []

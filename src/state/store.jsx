@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer } from 'react'
 import { SOURCES, SOURCES_BY_ID } from '../data/sources'
 import { REGION_ORDER } from '../data/taxonomy'
+import { STATES_BY_CODE } from '../data/states'
 
 /**
  * Zentrale State-Verwaltung. Alle Nutzerdaten liegen ausschließlich lokal
@@ -35,6 +36,8 @@ export function createDefaultState() {
       freeOnly: false,
       regionBalance: false,
       followedOnly: false,
+      mode: 'world',
+      states: [],
     },
     readLog: {},
     settings: {
@@ -114,6 +117,8 @@ export function sanitizeState(raw) {
       freeOnly: Boolean(f.freeOnly),
       regionBalance: Boolean(f.regionBalance),
       followedOnly: Boolean(f.followedOnly),
+      mode: f.mode === 'germany' ? 'germany' : 'world',
+      states: strArray(f.states).filter((c) => c === 'DE' || STATES_BY_CODE[c]),
     },
     readLog,
     settings: {
@@ -132,6 +137,7 @@ function sanitizeArticle(a) {
     clusterId: null,
     headline: a.headline.slice(0, 300),
     ...(typeof a.originalHeadline === 'string' ? { originalHeadline: a.originalHeadline.slice(0, 300) } : {}),
+    ...(typeof a.translatedBy === 'string' ? { translatedBy: a.translatedBy.slice(0, 40) } : {}),
     teaser: typeof a.teaser === 'string' ? a.teaser.slice(0, 300) : '',
     publishedAt: typeof a.publishedAt === 'string' ? a.publishedAt : new Date(0).toISOString(),
     url: a.url,
@@ -216,10 +222,13 @@ function reducer(state, action) {
       }
     case 'setFilter':
       return { ...state, filters: { ...state.filters, [action.key]: action.value } }
+    case 'toggleStateFilter':
+      return { ...state, filters: { ...state.filters, states: toggleIn(state.filters.states, action.code) } }
     case 'toggleRegionFilter':
       return { ...state, filters: { ...state.filters, regions: toggleIn(state.filters.regions, action.region) } }
     case 'resetFilters':
-      return { ...state, filters: createDefaultState().filters }
+      // Der gewählte Modus (Welt/Deutschland) bleibt beim Zurücksetzen erhalten.
+      return { ...state, filters: { ...createDefaultState().filters, mode: state.filters.mode } }
     case 'logRead': {
       const prev = state.readLog[action.article.id]
       const source = SOURCES_BY_ID[action.article.sourceId]

@@ -76,8 +76,15 @@ export function ReaderSheet({ article, onClose }) {
             </div>
           </div>
           <h3 className="font-serif text-xl leading-snug text-ink">{article.headline}</h3>
-          {article.originalHeadline && <p className="text-xs text-muted italic">{article.originalHeadline}</p>}
-          <p className="text-sm leading-relaxed text-ink-soft">{article.teaser}</p>
+          {article.originalHeadline && (
+            <p className="text-xs text-muted italic" lang={article.language}>
+              {article.translatedBy ? `Original: ${article.originalHeadline}` : article.originalHeadline}
+            </p>
+          )}
+          {article.translatedBy && (
+            <p className="text-[11px] text-muted">Die deutsche Schlagzeile ist eine automatische Übersetzung ({article.translatedBy}) und kann vom Original abweichen. Maßgeblich ist das Original.</p>
+          )}
+          {article.teaser && <p className="text-sm leading-relaxed text-ink-soft">{article.teaser}</p>}
           <div className="flex flex-wrap gap-2 font-mono text-[10px] text-muted uppercase">
             <span className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5">
               {article.paywalled ? <Lock className="h-3 w-3" /> : <LockOpen className="h-3 w-3" />}
@@ -294,7 +301,7 @@ export function LegalSheet({ kind, onClose }) {
             Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV: [Name, Anschrift]
           </p>
           <p className="text-xs text-muted">
-            Hinweis: Perspektiv verlinkt ausschließlich auf Originalartikel der jeweiligen Verlage. Für die Inhalte der verlinkten Seiten sind deren Betreiber verantwortlich. Quellenkürzel sind rein typografische Kennzeichnungen und keine Verlagslogos.
+            Hinweis: Perspektiv zeigt nur Schlagzeilen aus den öffentlich angebotenen RSS-Feeds der Verlage und verlinkt auf deren Originalartikel. Rechte an den Schlagzeilen liegen bei den jeweiligen Verlagen; deutsche Fassungen sind automatische Übersetzungen ohne redaktionelle Bearbeitung. Für die Inhalte der verlinkten Seiten sind deren Betreiber verantwortlich. Quellenkürzel sind rein typografische Kennzeichnungen und keine Verlagslogos.
           </p>
         </div>
       </Sheet>
@@ -315,12 +322,12 @@ export function LegalSheet({ kind, onClose }) {
         </section>
         <section>
           <h3 className="mb-1 font-semibold text-ink">2. Wer hat Zugriff?</h3>
-          <p>Nur du auf diesem Gerät und in diesem Browser. Es findet keine Übertragung an den Anbieter oder Dritte statt. Die Statistik wird vollständig lokal berechnet.</p>
+          <p>Nur du auf diesem Gerät und in diesem Browser. Es findet keine Übertragung an den Anbieter oder Dritte statt. Die Statistik wird vollständig lokal berechnet. Die Speicherung im Browser ist für die von dir genutzten Funktionen unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG) und erfolgt ohne Cookies.</p>
         </section>
         <section>
           <h3 className="mb-1 font-semibold text-ink">3. Hosting & Nachrichtendaten</h3>
           <p>
-            Die Online-Version wird über GitHub Pages (GitHub Inc.) ausgeliefert. Beim Aufruf verarbeitet der Hoster technisch notwendige Verbindungsdaten (z. B. IP-Adresse) in Server-Logs. Die Nachrichten lädt die App als Datei <span className="font-mono text-xs">feeds.json</span> vom selben Server; die RSS-Feeds der Verlage werden zentral abgerufen, sodass Verlage keine Daten von dir erhalten.
+            Die Online-Version wird über GitHub Pages (GitHub Inc., USA; zertifiziert nach dem EU-US Data Privacy Framework) ausgeliefert. Beim Aufruf verarbeitet der Hoster technisch notwendige Verbindungsdaten (z. B. IP-Adresse) in Server-Logs. Die Nachrichten lädt die App als Datei <span className="font-mono text-xs">feeds.json</span> vom selben Server; die RSS-Feeds der Verlage werden zentral abgerufen, sodass Verlage keine Daten von dir erhalten. Schlagzeilen werden zentral über DeepL (DeepL SE, Köln) übersetzt; dabei werden ausschließlich die öffentlichen Schlagzeilen übermittelt, keine Daten von dir.
           </p>
         </section>
         <section>

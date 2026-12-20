@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { ARTICLES, CLUSTERS } from '../data/articles'
 import { SOURCES_BY_ID } from '../data/sources'
 import { useStore } from './store'
+import { STATES_BY_CODE } from '../data/states'
 
 /**
  * Nachrichtendaten. Online lädt die App die Datei ./feeds.json vom selben Server
@@ -18,9 +19,15 @@ const indexById = (list) => Object.fromEntries(list.map((x) => [x.id, x]))
 
 function sanitizePayload(json) {
   if (!json || !Array.isArray(json.articles)) throw new Error('Ungültiges Format')
-  const articles = json.articles.filter(
-    (a) => a && typeof a.id === 'string' && SOURCES_BY_ID[a.sourceId] && typeof a.headline === 'string' && /^https?:\/\//.test(a.url ?? ''),
-  )
+  const articles = json.articles
+    .filter((a) => a && typeof a.id === 'string' && SOURCES_BY_ID[a.sourceId] && typeof a.headline === 'string' && /^https?:\/\//.test(a.url ?? ''))
+    .map(({ translation, ...a }) =>
+      // Maschinelle Übersetzung: deutsche Fassung als Schlagzeile, Original bleibt immer sichtbar.
+      translation && typeof translation.text === 'string' && translation.text.trim()
+        ? { ...a, headline: translation.text.trim(), originalHeadline: a.headline, translatedBy: String(translation.provider ?? 'maschinell') }
+        : a,
+    )
+    .map((a) => (a.scope === 'de' ? { ...a, place: a.state ? (STATES_BY_CODE[a.state]?.name ?? 'Deutschland') : 'Deutschland' } : a))
   const ids = new Set(articles.map((a) => a.id))
   const clusters = (Array.isArray(json.clusters) ? json.clusters : [])
     .map((c) => ({ ...c, articleIds: (c.articleIds ?? []).filter((id) => ids.has(id)) }))

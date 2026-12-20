@@ -29,8 +29,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: RSS-Feeds abrufen
+      - name: RSS-Feeds abrufen und Schlagzeilen übersetzen
         run: node scripts/fetch-feeds.mjs --out public/feeds.json
+        env:
+          # Optional: DeepL-API-Schlüssel als Repository-Secret „DEEPL_API_KEY“. Ohne Schlüssel bleiben die Originalschlagzeilen.
+          DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
+          # Zuletzt veröffentlichte Daten – bereits übersetzte Schlagzeilen werden wiederverwendet (spart Kontingent).
+          PREVIOUS_FEEDS_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/feeds.json
       - name: App bauen
         run: npm run build
       - uses: actions/configure-pages@v5

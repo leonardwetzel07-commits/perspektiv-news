@@ -30,6 +30,12 @@ Der Workflow `.github/workflows/update-and-deploy.yml` läuft alle 15 Minuten (G
 3. Ein regelbasiertes Clustering (`scripts/lib/normalize.mjs`) gruppiert Meldungen, die mindestens zwei Schlagwörter teilen, etwa Länder, Personen oder Themen (DE/EN/FR). Dafür müssen die Quellen aus mindestens zwei Weltregionen kommen. Es gibt keine KI und keine Zusammenfassungen.
 4. Das Ergebnis landet als `feeds.json` neben der App, und die Seite wird auf GitHub Pages veröffentlicht.
 
+**Nur Schlagzeilen:** Teaser werden zwar intern für Themen und Clustering gelesen, aber standardmäßig nicht veröffentlicht (Leistungsschutzrecht). Mit der Umgebungsvariable `INCLUDE_TEASER=true` lassen sie sich wieder einschalten (ein Satz, max. 160 Zeichen).
+
+**Übersetzung (DeepL):** Fremdsprachige Schlagzeilen werden mit der DeepL API ins Deutsche übersetzt (`scripts/lib/translate.mjs`). Die App zeigt die deutsche Fassung, das Original direkt darunter und den Hinweis „Automatisch übersetzt · DeepL“. Bereits übersetzte Schlagzeilen werden aus der zuletzt veröffentlichten `feeds.json` übernommen, daher verbraucht jeder Lauf nur Kontingent für neue Meldungen. Eine Plausibilitätsprüfung verwirft leere oder auffällig abweichende Übersetzungen, zum Beispiel wenn Zahlen fehlen. Ohne Schlüssel oder wenn das Kontingent erschöpft ist, bleibt die Originalschlagzeile stehen. Einrichtung: Unter *Settings → Secrets and variables → Actions* ein Secret `DEEPL_API_KEY` anlegen.
+
+**Deutschland-Modus:** Mit dem Schalter „Welt | Deutschland“ zeigt der Feed nur Inlandsnachrichten (tagesschau Inland, FAZ Inland) und Regionalnachrichten der ARD-Landesrundfunkanstalten über tagesschau.de. Filtern lässt sich nach „Bundesweit“ oder nach den 16 Bundesländern.
+
 Die App lädt `feeds.json` vom selben Server, prüft sie beim Öffnen und danach alle 10 Minuten. Ohne `feeds.json` (lokal per Doppelklick) zeigt sie die fiktiven Beispieldaten. Lesezeichen speichern eine lokale Kopie der Metadaten, damit sie erhalten bleiben, wenn die Meldung aus dem Feed fällt.
 
 Lokal testen: `npm run fetch-feeds && npm run dev`

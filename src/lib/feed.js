@@ -29,9 +29,17 @@ export const regionOf = (article) => SOURCES_BY_ID[article.sourceId].region
  */
 export function filterArticles(state, articles) {
   const { filters, mutedSources, followedSources } = state
+  const germany = filters.mode === 'germany'
   return articles.filter((a) => {
     if (mutedSources.includes(a.sourceId)) return false
     if (filters.followedOnly && !followedSources.includes(a.sourceId)) return false
+    if (germany) {
+      // Deutschland-Modus: nur Inlands- und Regionalnachrichten, optional nach Bundesland.
+      if (a.scope !== 'de') return false
+      if (filters.states.length && !(a.state ? filters.states.includes(a.state) : filters.states.includes('DE'))) return false
+      return !(filters.freeOnly && a.paywalled)
+    }
+    if (a.scope === 'de') return false
     if (filters.regions.length && !filters.regions.includes(regionOf(a))) return false
     if (filters.language !== 'all' && a.language !== filters.language) return false
     if (filters.freeOnly && a.paywalled) return false

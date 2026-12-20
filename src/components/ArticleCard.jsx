@@ -1,4 +1,4 @@
-import { Bookmark, BookmarkCheck, CircleCheck, Circle, ExternalLink, FolderPlus, Info, Lock, LockOpen } from 'lucide-react'
+import { Bookmark, BookmarkCheck, CircleCheck, Circle, ExternalLink, FolderPlus, Info, Languages, Lock, LockOpen } from 'lucide-react'
 import { SOURCES_BY_ID } from '../data/sources'
 import { formatAbsolute, formatRelative } from '../lib/feed'
 import { useStore } from '../state/store'
@@ -105,10 +105,17 @@ export default function ArticleCard({ article, embedded = false, mediaOverlay = 
         {article.originalHeadline && (
           <p className="text-xs leading-relaxed text-muted">
             <span className="mr-1 font-mono text-[10px] uppercase">Original ({article.language.toUpperCase()}):</span>
-            <span className="italic">{article.originalHeadline}</span>
+            <span className="italic" lang={article.language}>
+              {article.originalHeadline}
+            </span>
           </p>
         )}
-        <p className="text-sm leading-relaxed text-ink-soft">{article.teaser}</p>
+        {article.translatedBy && (
+          <p className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 font-mono text-[10px] text-accent uppercase">
+            <Languages className="h-3 w-3" /> Automatisch übersetzt · {article.translatedBy}
+          </p>
+        )}
+        {article.teaser && <p className="text-sm leading-relaxed text-ink-soft">{article.teaser}</p>}
         <ArticleMeta article={article} />
       </div>
     </article>

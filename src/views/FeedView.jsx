@@ -2,7 +2,8 @@ import { useMemo } from 'react'
 import { Clock, RefreshCw, Scale, SlidersHorizontal } from 'lucide-react'
 import ArticleCard from '../components/ArticleCard'
 import ClusterCard from '../components/ClusterCard'
-import { Chip, RegionDot } from '../components/ui'
+import { Chip, RegionDot, Segmented } from '../components/ui'
+import { STATES } from '../data/states'
 import { REGIONS, REGION_ORDER } from '../data/taxonomy'
 import { balanceByRegion, buildFeedItems, filterArticles, formatAbsolute, formatRelative } from '../lib/feed'
 import { useData } from '../state/data'
@@ -17,12 +18,14 @@ export default function FeedView() {
 
   const items = useMemo(() => {
     const built = buildFeedItems(filterArticles(state, data.articles), data.clustersById)
-    return filters.regionBalance ? balanceByRegion(built) : built
+    return filters.regionBalance && filters.mode !== 'germany' ? balanceByRegion(built) : built
   }, [state, filters.regionBalance, data.articles, data.clustersById])
   const failed = data.sources.filter((s) => !s.ok).map((s) => s.id)
 
-  const activeCount =
-    filters.regions.length + (filters.language !== 'all') + filters.freeOnly + filters.followedOnly + filters.regionBalance
+  const germany = filters.mode === 'germany'
+  const activeCount = germany
+    ? filters.states.length + filters.freeOnly + filters.followedOnly
+    : filters.regions.length + (filters.language !== 'all') + filters.freeOnly + filters.followedOnly + filters.regionBalance
 
   return (
     <div>
@@ -30,8 +33,22 @@ export default function FeedView() {
         <div className="flex items-center justify-between px-4 pt-4 pb-2">
           <div>
             <h1 className="font-serif text-2xl leading-none tracking-tight text-ink">Perspektiv</h1>
-            <p className="mt-1 font-mono text-[10px] tracking-[0.14em] text-muted uppercase">Weltpolitik · alle Perspektiven</p>
+            <p className="mt-1 font-mono text-[10px] tracking-[0.14em] text-muted uppercase">
+              {germany ? 'Deutschland · Bund & Länder' : 'Weltpolitik · alle Perspektiven'}
+            </p>
           </div>
+          <Segmented
+            label="Nachrichtenbereich"
+            value={filters.mode}
+            onChange={(v) => {
+              dispatch({ type: 'setFilter', key: 'mode', value: v })
+              ui.scrollToTop()
+            }}
+            options={[
+              { value: 'world', label: 'Welt' },
+              { value: 'germany', label: 'Deutschland' },
+            ]}
+          />
           <button
             type="button"
             onClick={ui.openFilters}
@@ -39,10 +56,25 @@ export default function FeedView() {
             aria-label={`Filter öffnen${activeCount ? `, ${activeCount} aktiv` : ''}`}
           >
             <SlidersHorizontal className="h-4 w-4" />
-            Filter
+            <span className="hidden min-[420px]:inline">Filter</span>
             {activeCount > 0 && <span className="rounded-full bg-accent-soft px-1.5 font-mono text-[10px] text-accent">{activeCount}</span>}
           </button>
         </div>
+        {germany ? (
+          <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-4 pb-2.5" aria-label="Nach Bundesland filtern">
+            <Chip active={filters.states.length === 0} onClick={() => dispatch({ type: 'setFilter', key: 'states', value: [] })}>
+              Ganz Deutschland
+            </Chip>
+            <Chip active={filters.states.includes('DE')} onClick={() => dispatch({ type: 'toggleStateFilter', code: 'DE' })} title="Meldungen ohne Bundesland-Bezug">
+              Bundesweit
+            </Chip>
+            {STATES.map((s) => (
+              <Chip key={s.code} active={filters.states.includes(s.code)} onClick={() => dispatch({ type: 'toggleStateFilter', code: s.code })}>
+                {s.name}
+              </Chip>
+            ))}
+          </div>
+        ) : (
         <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-4 pb-2.5">
           <Chip active={filters.regions.length === 0} onClick={() => dispatch({ type: 'setFilter', key: 'regions', value: [] })}>
             Alle Regionen
@@ -57,6 +89,7 @@ export default function FeedView() {
             <Scale className="h-3.5 w-3.5" /> Balance
           </Chip>
         </div>
+        )}
       </header>
 
       {data.mode === 'live' && (
@@ -82,8 +115,8 @@ export default function FeedView() {
       )}
 
       <p className="flex items-center gap-1.5 px-5 pt-3 pb-1 font-mono text-[10px] tracking-wide text-muted uppercase">
-        {filters.regionBalance ? <Scale className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
-        {filters.regionBalance ? 'Regions-Balance aktiv · je Region chronologisch' : 'Chronologisch · neueste zuerst · kein Algorithmus'}
+        {filters.regionBalance && !germany ? <Scale className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
+        {filters.regionBalance && !germany ? 'Regions-Balance aktiv · je Region chronologisch' : 'Chronologisch · neueste zuerst · kein Algorithmus'}
         <span className="ml-auto">{items.length} Einträge</span>
       </p>
 
@@ -97,8 +130,14 @@ export default function FeedView() {
         )}
         {items.length === 0 && (
           <div className="rounded-3xl border border-dashed border-line p-8 text-center">
-            <p className="font-serif text-lg text-ink">Keine Meldungen für diese Filter</p>
-            <p className="mt-1 text-sm text-muted">Lockere die Filter oder hebe Stummschaltungen auf.</p>
+            <p className="font-serif text-lg text-ink">
+              {germany && data.mode !== 'live' ? 'Deutschland-Modus nur online verfügbar' : 'Keine Meldungen für diese Filter'}
+            </p>
+            <p className="mt-1 text-sm text-muted">
+              {germany && data.mode !== 'live'
+                ? 'Inlands- und Regionalnachrichten kommen aus den Live-Feeds der Online-Version.'
+                : 'Lockere die Filter oder hebe Stummschaltungen auf.'}
+            </p>
             <button type="button" onClick={() => dispatch({ type: 'resetFilters' })} className="mt-4 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-paper">
               Filter zurücksetzen
             </button>

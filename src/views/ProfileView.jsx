@@ -311,7 +311,12 @@ export default function ProfileView() {
             </button>
           </div>
           <p className="font-mono text-[10px] tracking-wide text-muted uppercase">Keine Cookies · Kein Tracking · Kein Server</p>
-          <p className="text-[10px] text-muted">Prototyp · alle Meldungen sind fiktive Beispieldaten</p>
+          <p className="text-[10px] text-muted">
+            Schlagzeilen © der jeweiligen Verlage · deutsche Schlagzeilen automatisch übersetzt (DeepL) ·{' '}
+            <a href="./third-party-licenses.txt" target="_blank" rel="noopener noreferrer" className="underline decoration-line underline-offset-2">
+              Open-Source-Lizenzen
+            </a>
+          </p>
         </footer>
       </div>
     </div>

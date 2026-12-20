@@ -1,3 +1,5 @@
+import { STATES } from './states.js'
+
 /**
  * Quellen-Stammdaten für den faktischen Steckbrief.
  * Keine Logos – jede Quelle wird ausschließlich durch ein typografisches Kürzel dargestellt.
@@ -21,6 +23,11 @@ export const SOURCES = [
     paywall: 'free',
     homepage: 'https://www.tagesschau.de/',
     feed: 'https://www.tagesschau.de/ausland/index~rss2.xml',
+    // Deutschland-Modus: Inland + Regionalnachrichten der ARD-Landesrundfunkanstalten je Bundesland.
+    extraFeeds: [
+      { url: 'https://www.tagesschau.de/inland/index~rss2.xml', scope: 'de' },
+      ...STATES.map((s) => ({ url: `https://www.tagesschau.de/inland/regional/${s.slug}/index~rss2.xml`, scope: 'de', state: s.code })),
+    ],
   },
   {
     id: 'DW',
@@ -47,6 +54,7 @@ export const SOURCES = [
     paywall: 'freemium',
     homepage: 'https://www.faz.net/',
     feed: 'https://www.faz.net/rss/aktuell/politik/ausland/',
+    extraFeeds: [{ url: 'https://www.faz.net/rss/aktuell/politik/inland/', scope: 'de' }],
   },
   {
     id: 'NZZ',

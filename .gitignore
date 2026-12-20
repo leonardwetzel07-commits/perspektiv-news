@@ -26,3 +26,4 @@ dist-ssr
 # Wird von GitHub Actions erzeugt
 public/feeds.json
 standalone/
+public/third-party-licenses.txt
