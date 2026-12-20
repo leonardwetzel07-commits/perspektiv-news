@@ -285,20 +285,10 @@ export function LegalSheet({ kind, onClose }) {
   if (!kind) return <Sheet open={false} onClose={onClose} />
   if (kind === 'imprint') {
     return (
-      <Sheet open onClose={onClose} title="Impressum" subtitle="Platzhalter – vor Veröffentlichung ausfüllen">
+      <Sheet open onClose={onClose} title="Impressum" subtitle="Geschlossenes, privates Angebot">
         <div className="space-y-3 text-sm leading-relaxed text-ink-soft">
-          <p className="rounded-xl bg-accent-soft p-3 text-xs">Angaben gemäß § 5 DDG (Digitale-Dienste-Gesetz). Die folgenden Felder sind Platzhalter.</p>
-          <p>
-            [Name / Firma]
-            <br />
-            [Straße Hausnummer]
-            <br />
-            [PLZ Ort]
-          </p>
-          <p>
-            Kontakt: [E-Mail-Adresse]
-            <br />
-            Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV: [Name, Anschrift]
+          <p className="rounded-xl bg-accent-soft p-3 text-xs">
+            Perspektiv ist ein privater, nicht-kommerzieller Prototyp, der nur einem geschlossenen, per Zugangsschutz freigegebenen Personenkreis zur Verfügung steht. Vor einer öffentlichen Freigabe sind hier Angaben nach § 5 DDG bzw. § 18 MStV zu ergänzen.
           </p>
           <p className="text-xs text-muted">
             Hinweis: Perspektiv zeigt nur Schlagzeilen aus den öffentlich angebotenen RSS-Feeds der Verlage und verlinkt auf deren Originalartikel. Rechte an den Schlagzeilen liegen bei den jeweiligen Verlagen; deutsche Fassungen sind automatische Übersetzungen ohne redaktionelle Bearbeitung. Für die Inhalte der verlinkten Seiten sind deren Betreiber verantwortlich. Quellenkürzel sind rein typografische Kennzeichnungen und keine Verlagslogos.
@@ -327,7 +317,7 @@ export function LegalSheet({ kind, onClose }) {
         <section>
           <h3 className="mb-1 font-semibold text-ink">3. Hosting & Nachrichtendaten</h3>
           <p>
-            Die Online-Version wird über GitHub Pages (GitHub Inc., USA; zertifiziert nach dem EU-US Data Privacy Framework) ausgeliefert. Beim Aufruf verarbeitet der Hoster technisch notwendige Verbindungsdaten (z. B. IP-Adresse) in Server-Logs. Die Nachrichten lädt die App als Datei <span className="font-mono text-xs">feeds.json</span> vom selben Server; die RSS-Feeds der Verlage werden zentral abgerufen, sodass Verlage keine Daten von dir erhalten. Schlagzeilen werden zentral über DeepL (DeepL SE, Köln) übersetzt; dabei werden ausschließlich die öffentlichen Schlagzeilen übermittelt, keine Daten von dir.
+            Die Online-Version ist ein geschlossenes Angebot für freigegebene Personen. Sie wird über Cloudflare Pages ausgeliefert und mit Cloudflare Access geschützt (Cloudflare Inc., USA; zertifiziert nach dem EU-US Data Privacy Framework). Für die Anmeldung verarbeitet Cloudflare deine E-Mail-Adresse und einen Einmal-Code; beim Aufruf fallen technisch notwendige Verbindungsdaten (z. B. IP-Adresse) in Server-Logs an. Die Nachrichten lädt die App als Datei <span className="font-mono text-xs">feeds.json</span> vom selben Server; die RSS-Feeds der Verlage werden zentral abgerufen, sodass Verlage keine Daten von dir erhalten. Schlagzeilen werden zentral über DeepL (DeepL SE, Köln) übersetzt; dabei werden ausschließlich die öffentlichen Schlagzeilen übermittelt, keine Daten von dir.
           </p>
         </section>
         <section>
@@ -342,7 +332,7 @@ export function LegalSheet({ kind, onClose }) {
         </section>
         <section>
           <h3 className="mb-1 font-semibold text-ink">6. Verantwortlicher</h3>
-          <p>[Name und Anschrift des Verantwortlichen – Platzhalter]</p>
+          <p>Privater Betreiber dieses geschlossenen Prototyps. Kontakt über die Person, die dir den Zugang freigegeben hat.</p>
         </section>
       </div>
     </Sheet>

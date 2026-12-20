@@ -21,14 +21,14 @@ npm run build:standalone   # eine einzige Datei nach standalone/index.html
 
 Tech-Stack: React 19, Tailwind CSS 4, lucide-react, Vite. Es werden keine Web-Fonts von Drittanbietern geladen, nur System-Schriften.
 
-### Online-Version mit echten Nachrichten (GitHub Pages)
+### Online-Version mit echten Nachrichten (Cloudflare Pages, passwortgeschützt)
 
 Der Workflow `.github/workflows/update-and-deploy.yml` läuft alle 15 Minuten (GitHub startet geplante Läufe oft mit einigen Minuten Verspätung). Bei jedem Lauf passiert Folgendes:
 
 1. `scripts/fetch-feeds.mjs` ruft die offiziellen RSS-/Atom-Feeds aller Quellen ab (`feed` in `src/data/sources.js`).
 2. Übernommen werden nur Schlagzeile, Datum, Link und ein Teaser von höchstens einem Satz bzw. 160 Zeichen. Volltexte, Bilder und Autoren werden verworfen. Berücksichtigt werden nur Meldungen der letzten 48 Stunden, höchstens 20 pro Quelle.
 3. Ein regelbasiertes Clustering (`scripts/lib/normalize.mjs`) gruppiert Meldungen, die mindestens zwei Schlagwörter teilen, etwa Länder, Personen oder Themen (DE/EN/FR). Dafür müssen die Quellen aus mindestens zwei Weltregionen kommen. Es gibt keine KI und keine Zusammenfassungen.
-4. Das Ergebnis landet als `feeds.json` neben der App, und die Seite wird auf GitHub Pages veröffentlicht.
+4. Das Ergebnis landet als `feeds.json` neben der App, und die Seite wird auf Cloudflare Pages veröffentlicht. Den Zugang schützt Cloudflare Access: Nur freigegebene E-Mail-Adressen kommen per Einmal-Code hinein.
 
 **Nur Schlagzeilen:** Teaser werden zwar intern für Themen und Clustering gelesen, aber standardmäßig nicht veröffentlicht (Leistungsschutzrecht). Mit der Umgebungsvariable `INCLUDE_TEASER=true` lassen sie sich wieder einschalten (ein Satz, max. 160 Zeichen).
 
@@ -40,9 +40,16 @@ Die App lädt `feeds.json` vom selben Server, prüft sie beim Öffnen und danach
 
 Lokal testen: `npm run fetch-feeds && npm run dev`
 
-Einrichtung auf GitHub: Repository pushen, unter *Settings → Pages* als Quelle **GitHub Actions** wählen, dann den Workflow unter *Actions* einmal manuell starten. Hinweis: GitHub pausiert geplante Workflows in öffentlichen Repos nach 60 Tagen ohne Commit. Ein Klick auf „Enable workflow“ oder ein beliebiger Commit aktiviert sie wieder.
+Einrichtung (Reihenfolge beachten, damit die Seite nie ungeschützt online ist):
+1. Kostenloses Cloudflare-Konto anlegen.
+2. *My Profile → API Tokens → Create Token*: eigenes Token mit **Account → Cloudflare Pages → Edit**. Account-ID aus der Dashboard-Übersicht kopieren.
+3. Im GitHub-Repo unter *Settings → Secrets and variables → Actions* die Secrets `CLOUDFLARE_API_TOKEN` und `CLOUDFLARE_ACCOUNT_ID` anlegen. Der nächste Lauf legt das Pages-Projekt an, veröffentlicht aber noch nichts.
+4. In Cloudflare unter *Workers & Pages* die Adresse des Projekts ablesen (meist `perspektiv-news.pages.dev`). Dann *Zero Trust → Access → Applications → Add → Self-hosted*: diese Domain eintragen, Policy „Allow“ mit den erlaubten E-Mail-Adressen (Login per One-time PIN).
+5. Im GitHub-Repo die Variable `CF_ACCESS_READY` = `true` anlegen. Ab jetzt wird veröffentlicht.
 
-Die Seite ist per `robots.txt` und `noindex` für Suchmaschinen gesperrt. **Vor einer echten Veröffentlichung** müssen das Impressum ausgefüllt und die Nutzungsbedingungen der einzelnen RSS-Feeds geprüft werden. Viele erlauben nur private, nicht-kommerzielle Nutzung.
+Hinweis: GitHub pausiert geplante Workflows in öffentlichen Repos nach 60 Tagen ohne Commit. Ein Klick auf „Enable workflow“ aktiviert sie wieder.
+
+Die Seite ist zusätzlich per `robots.txt` und `noindex` für Suchmaschinen gesperrt. Solange sie nur einem geschlossenen Kreis zugänglich ist, entfällt die Impressumspflicht. **Vor einer öffentlichen Veröffentlichung** braucht es ein vollständiges Impressum und eine Prüfung der Nutzungsbedingungen der einzelnen RSS-Feeds.
 
 ---
 
@@ -52,7 +59,7 @@ Die Seite ist per `robots.txt` und `noindex` für Suchmaschinen gesperrt. **Vor 
 scripts/
 ├── fetch-feeds.mjs           RSS abrufen → public/feeds.json
 └── lib/normalize.mjs         Feldreduktion, Teaser, Themen, Clustering
-.github/workflows/            Zeitplan + Deployment auf GitHub Pages
+.github/workflows/            Zeitplan + Deployment auf Cloudflare Pages
 src/
 ├── main.jsx                  Einstieg, StoreProvider
 ├── App.jsx                   App-Rahmen (max. 480 px), Bottom-Navigation, globale Sheets

@@ -6,7 +6,7 @@
  *
  *   node scripts/fetch-feeds.mjs [--out public/feeds.json]
  */
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { SOURCES, SOURCES_BY_ID } from '../src/data/sources.js'
 import { clusterArticles, parseFeed } from './lib/normalize.mjs'
@@ -16,9 +16,18 @@ const outArg = process.argv.indexOf('--out')
 const OUT = resolve(outArg > -1 ? process.argv[outArg + 1] : 'public/feeds.json')
 const UA = 'PerspektivFeedBot/1.0 (+RSS-Reader; nur Schlagzeilen und Links)'
 const INCLUDE_TEASER = process.env.INCLUDE_TEASER === 'true'
-const PREVIOUS_URL = process.env.PREVIOUS_FEEDS_URL // zuletzt veröffentlichte feeds.json, für den Übersetzungs-Cache
+// Zuletzt erzeugte feeds.json als Übersetzungs-Cache: lokale Datei (GitHub-Actions-Cache) oder URL.
+const PREVIOUS_FILE = process.env.PREVIOUS_FEEDS_FILE
+const PREVIOUS_URL = process.env.PREVIOUS_FEEDS_URL
 
 async function loadPrevious() {
+  if (PREVIOUS_FILE) {
+    try {
+      return JSON.parse(await readFile(PREVIOUS_FILE, 'utf8'))
+    } catch {
+      return null
+    }
+  }
   if (!PREVIOUS_URL) return null
   try {
     const res = await fetch(PREVIOUS_URL, { signal: AbortSignal.timeout(15000) })

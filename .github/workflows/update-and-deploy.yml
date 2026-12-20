@@ -1,5 +1,7 @@
-# Holt alle ~15 Minuten die RSS-Feeds, baut die App und veröffentlicht sie auf GitHub Pages.
-# Die Feed-Daten werden nicht ins Repository committet – sie entstehen bei jedem Lauf neu.
+# Holt alle ~15 Minuten die RSS-Feeds, übersetzt neue Schlagzeilen, baut die App
+# und veröffentlicht sie auf Cloudflare Pages. Die Seite ist per Cloudflare Access
+# geschützt (nur freigegebene Personen) – daher keine öffentliche Website.
+# Die Nachrichtendaten werden nicht ins Repository committet.
 name: Feeds aktualisieren & veröffentlichen
 
 on:
@@ -11,17 +13,21 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: deploy
   cancel-in-progress: false
 
+env:
+  # Name des Cloudflare-Pages-Projekts (Adresse: <name>.pages.dev)
+  CF_PROJECT: perspektiv-news
+
 jobs:
-  build:
+  build-and-deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      HAS_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,26 +35,48 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+
+      # Übersetzungs-Cache: die zuletzt erzeugte feeds.json (privat im GitHub-Actions-Cache)
+      - name: Letzte Daten laden
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/feeds.json
+          key: feeds-${{ github.run_id }}
+          restore-keys: feeds-
+
       - name: RSS-Feeds abrufen und Schlagzeilen übersetzen
         run: node scripts/fetch-feeds.mjs --out public/feeds.json
         env:
           # Optional: DeepL-API-Schlüssel als Repository-Secret „DEEPL_API_KEY“. Ohne Schlüssel bleiben die Originalschlagzeilen.
           DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
-          # Zuletzt veröffentlichte Daten – bereits übersetzte Schlagzeilen werden wiederverwendet (spart Kontingent).
-          PREVIOUS_FEEDS_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/feeds.json
+          PREVIOUS_FEEDS_FILE: .cache/feeds.json
+
+      - name: Daten für den nächsten Lauf merken
+        run: mkdir -p .cache && cp public/feeds.json .cache/feeds.json
+      - uses: actions/cache/save@v4
+        with:
+          path: .cache/feeds.json
+          key: feeds-${{ github.run_id }}
+
       - name: App bauen
         run: npm run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      # Sicherheitsnetz: Veröffentlicht wird erst, wenn der Zugangsschutz eingerichtet ist
+      # (Repository-Variable CF_ACCESS_READY = true) und die Cloudflare-Secrets existieren.
+      - name: Cloudflare-Pages-Projekt anlegen (falls noch nicht vorhanden)
+        if: ${{ env.HAS_CF == 'true' }}
+        run: npx --yes wrangler@4 pages project create "$CF_PROJECT" --production-branch main || true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Auf Cloudflare Pages veröffentlichen
+        if: ${{ env.HAS_CF == 'true' && vars.CF_ACCESS_READY == 'true' }}
+        run: npx --yes wrangler@4 pages deploy dist --project-name "$CF_PROJECT" --branch main --commit-dirty=true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Hinweis, falls noch nicht veröffentlicht wird
+        if: ${{ vars.CF_ACCESS_READY != 'true' }}
+        run: echo "::notice::Nicht veröffentlicht – Cloudflare Access einrichten und dann die Repository-Variable CF_ACCESS_READY=true setzen."
