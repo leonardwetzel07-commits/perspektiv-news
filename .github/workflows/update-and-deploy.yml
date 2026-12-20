@@ -65,16 +65,23 @@ jobs:
       # Solange in Cloudflare kein SITE_PASSWORD gesetzt ist, bleibt die Seite komplett zu.
       - name: Cloudflare-Pages-Projekt anlegen (falls noch nicht vorhanden)
         if: ${{ env.HAS_CF == 'true' }}
-        run: npx --yes wrangler@4 pages project create "$CF_PROJECT" --production-branch main || true
+        run: |
+          # Token robust säubern (Leerzeichen/Zeilenumbrüche, versehentlich mitkopierter Text)
+          RAW="$CF_TOKEN_RAW"
+          TOKEN=$(printf '%s' "$RAW" | grep -oE 'cfut_[A-Za-z0-9_-]+' | head -n1 || true)
+          [ -z "$TOKEN" ] && TOKEN=$(printf '%s' "$RAW" | sed -E 's/^[[:space:]]*(Bearer[[:space:]]+)?//' | tr -d '[:space:]')
+          echo "::add-mask::$TOKEN"
+          echo "Token: ${#TOKEN} Zeichen, Präfix ok: $(case "$TOKEN" in cfut_*) echo ja;; *) echo nein;; esac)"
+          echo "CLOUDFLARE_API_TOKEN=$TOKEN" >> "$GITHUB_ENV"
+          CLOUDFLARE_API_TOKEN="$TOKEN" npx --yes wrangler@4 pages project create "$CF_PROJECT" --production-branch main || true
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_TOKEN_RAW: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID || 'a864483959c1418c3d1e4b16dba8bd23' }}
 
       - name: Auf Cloudflare Pages veröffentlichen
         if: ${{ env.HAS_CF == 'true' }}
         run: npx --yes wrangler@4 pages deploy dist --project-name "$CF_PROJECT" --branch main --commit-dirty=true
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID || 'a864483959c1418c3d1e4b16dba8bd23' }}
 
       - name: Hinweis, falls noch nicht veröffentlicht wird
